@@ -86,6 +86,8 @@ fn read(
 }
 
 fn djot_to_html(string: String) -> String {
-  mork.parse(string)
+  mork.configure()
+  |> mork.heading_ids(True)
+  |> mork.parse_with_options(string)
   |> mork.document_to_html
 }
