@@ -25,7 +25,7 @@ packages = [
   { name = "jot", version = "7.1.1", build_tools = ["gleam"], requirements = ["gleam_stdlib", "houdini", "splitter"], otp_app = "jot", source = "hex", outer_checksum = "0B62ECBCF3877DBBB445EFC30DAEEF947328423E0F55D1B3E183BEEA8824B052" },
   { name = "just", version = "2.1.0", build_tools = ["gleam"], requirements = ["gleam_community_ansi", "gleam_stdlib", "houdini", "splitter"], otp_app = "just", source = "hex", outer_checksum = "F083289B9DCF797FA83B5F195738E9922BDBCCC2F0537EABA26B707CC00B0E50" },
   { name = "lustre", version = "5.4.0", build_tools = ["gleam"], requirements = ["gleam_erlang", "gleam_json", "gleam_otp", "gleam_stdlib", "houdini"], otp_app = "lustre", source = "hex", outer_checksum = "40E097BABCE65FB7C460C073078611F7F5802EB07E1A9BFB5C229F71B60F8E50" },
-  { name = "mork", version = "1.5.0", build_tools = ["gleam"], requirements = ["gleam_regexp", "gleam_stdlib", "splitter"], otp_app = "mork", source = "hex", outer_checksum = "550009537F615BD9B607F1D995D34A155258BE4C90C8DB5EAECAB962EB145DA4" },
+  { name = "mork", version = "1.6.1", build_tools = ["gleam"], requirements = ["gleam_regexp", "gleam_stdlib", "splitter"], otp_app = "mork", source = "hex", outer_checksum = "A3D240732871B962801EDFD78D4A4D0C2F5A8E61AE1D01D4AF6315AC68B40FCD" },
   { name = "pearl", version = "2.2.0", build_tools = ["gleam"], requirements = ["gleam_community_ansi", "gleam_stdlib", "houdini", "splitter"], otp_app = "pearl", source = "hex", outer_checksum = "E5E14CE725542BA2516570D04140F0D1471761CCE27C6579C6396369FFF1DA9F" },
   { name = "simplifile", version = "2.3.1", build_tools = ["gleam"], requirements = ["filepath", "gleam_stdlib"], otp_app = "simplifile", source = "hex", outer_checksum = "957E0E5B75927659F1D2A1B7B75D7B9BA96FAA8D0C53EA71C4AD9CD0C6B848F6" },
   { name = "snag", version = "1.2.0", build_tools = ["gleam"], requirements = ["gleam_stdlib"], otp_app = "snag", source = "hex", outer_checksum = "274F41D6C3ECF99F7686FDCE54183333E41D2C1CA5A3A673F9A8B2C7A4401077" },
@@ -51,7 +51,7 @@ gleeunit = { version = ">= 1.0.0 and < 2.0.0" }
 jot = { version = ">= 7.0.0 and < 8.0.0" }
 just = { version = ">= 2.0.0 and < 3.0.0" }
 lustre = { version = ">= 5.0.0 and < 6.0.0" }
-mork = { version = ">= 1.0.1 and < 2.0.0" }
+mork = { version = ">= 1.6.1 and < 2.0.0" }
 pearl = { version = ">= 2.1.0 and < 3.0.0" }
 simplifile = { version = ">= 2.2.0 and < 3.0.0" }
 snag = { version = ">= 1.1.0 and < 2.0.0" }

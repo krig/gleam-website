@@ -54,34 +54,19 @@ pub type ContentLink {
   ContentLink(title: String, href: String, children: List(ContentLink))
 }
 
-fn heading_href(text: String, acc: String) {
-  case string.pop_grapheme(text) {
-    Ok(#(ch, rest)) -> case string.contains("abcdefghijklmnopqrstuvwxyz0123456789", string.lowercase(ch)) {
-      True -> heading_href(rest, acc <> ch)
-      False -> case ch {
-        " " | "-" | "_" -> heading_href(rest, acc <> "-")
-        _ -> heading_href(rest, acc)
-      }
-    }
-    Error(_) -> acc
-  }
-}
-
 pub fn table_of_contents_from_djot(document: mork_doc.Document) -> List(ContentLink) {
   // mork doesn't add ids to headings (for commonmark compatibility)
   // so this is a bit cumbersome
   document.blocks |> list.fold(from: [], over: _, with: fn(accum, block) {
     case block {
-      mork_doc.Heading(level: 2, inlines: [mork_doc.Text(text)], ..) -> {
-        let href = heading_href(text, "")
-        [ContentLink(text, "#" <> href, []), ..accum]
+      mork_doc.Heading(level: 2, id:, inlines: [mork_doc.Text(text)], ..) -> {
+        [ContentLink(text, "#" <> id, []), ..accum]
       }
-      mork_doc.Heading(level: 3, inlines: [mork_doc.Text(text)], ..) -> {
+      mork_doc.Heading(level: 3, id:, inlines: [mork_doc.Text(text)], ..) -> {
         case accum {
          [first, ..rest] -> {
-           let href = heading_href(text, "")
            [ContentLink(..first, children: list.append(first.children, [
-               ContentLink(text, "#" <> href, []),
+               ContentLink(text, "#" <> id, []),
              ]),
             ),
             ..rest,
@@ -4767,7 +4752,7 @@ pub fn share_button() -> Element(a) {
 }
 
 pub fn parse_djot(string: String) -> mork_doc.Document {
-  let document = mork.parse(string)
+  let document = mork.configure() |> mork.heading_ids(True) |> mork.parse_with_options(string)
   let blocks =
     list.map(document.blocks, fn(container) {
       case container {
