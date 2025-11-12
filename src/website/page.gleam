@@ -1,5 +1,4 @@
 import contour
-import gleam/dict
 import gleam/int
 import gleam/list
 import gleam/option.{type Option}
@@ -7,7 +6,8 @@ import gleam/result
 import gleam/string
 import gleam/time/calendar
 import gleam/time/timestamp
-import jot
+import mork
+import mork/document as mork_doc
 import just
 import lustre/attribute.{attribute as attr, class} as attr
 import lustre/element.{type Element}
@@ -54,33 +54,45 @@ pub type ContentLink {
   ContentLink(title: String, href: String, children: List(ContentLink))
 }
 
-pub fn table_of_contents_from_djot(document: jot.Document) -> List(ContentLink) {
-  document.content
-  |> list.fold(from: [], over: _, with: fn(accum, block) {
-    case block {
-      jot.Heading(attributes:, level: 2, content: [jot.Text(text)]) ->
-        case dict.get(attributes, "id") {
-          Ok(href) -> [ContentLink(text, "#" <> href, []), ..accum]
-          _ -> accum
-        }
-
-      jot.Heading(attributes:, level: 3, content: [jot.Text(text)]) ->
-        case dict.get(attributes, "id"), accum {
-          Ok(href), [first, ..rest] -> [
-            ContentLink(
-              ..first,
-              children: list.append(first.children, [
-                ContentLink(text, "#" <> href, []),
-              ]),
-            ),
-            ..rest
-          ]
-          _, _ -> accum
-        }
-      _ -> accum
+fn heading_href(text: String, acc: String) {
+  case string.pop_grapheme(text) {
+    Ok(#(ch, rest)) -> case string.contains("abcdefghijklmnopqrstuvwxyz0123456789", string.lowercase(ch)) {
+      True -> heading_href(rest, acc <> ch)
+      False -> case ch {
+        " " | "-" | "_" -> heading_href(rest, acc <> "-")
+        _ -> heading_href(rest, acc)
+      }
     }
+    Error(_) -> acc
+  }
+}
+
+pub fn table_of_contents_from_djot(document: mork_doc.Document) -> List(ContentLink) {
+  // mork doesn't add ids to headings (for commonmark compatibility)
+  // so this is a bit cumbersome
+  document.blocks |> list.fold(from: [], over: _, with: fn(accum, block) {
+    case block {
+      mork_doc.Heading(level: 2, inlines: [mork_doc.Text(text)], ..) -> {
+        let href = heading_href(text, "")
+        [ContentLink(text, "#" <> href, []), ..accum]
+      }
+      mork_doc.Heading(level: 3, inlines: [mork_doc.Text(text)], ..) -> {
+        case accum {
+         [first, ..rest] -> {
+           let href = heading_href(text, "")
+           [ContentLink(..first, children: list.append(first.children, [
+               ContentLink(text, "#" <> href, []),
+             ]),
+            ),
+            ..rest,
+           ]
+        }
+        _ -> accum
+      }
+    }
+    _ -> accum
+  }
   })
-  |> list.reverse
 }
 
 pub fn base_layout(
@@ -3758,7 +3770,7 @@ pub fn externals_guide(ctx: site.Context) -> snag.Result(fs.File) {
 
   let document = parse_djot(content)
   let table_of_contents = table_of_contents_from_djot(document)
-  let content = jot.document_to_html(document)
+  let content = mork.document_to_html(document)
 
   [element.unsafe_raw_html("", "article", [class("prose")], content)]
   |> table_of_contents_page_layout(table_of_contents, meta, ctx)
@@ -4754,31 +4766,31 @@ pub fn share_button() -> Element(a) {
   )
 }
 
-pub fn parse_djot(string: String) -> jot.Document {
-  let document = jot.parse(string)
-  let content =
-    list.map(document.content, fn(container) {
+pub fn parse_djot(string: String) -> mork_doc.Document {
+  let document = mork.parse(string)
+  let blocks =
+    list.map(document.blocks, fn(container) {
       case container {
-        jot.Codeblock(language: option.Some("gleam"), content:, ..) -> {
-          let content = contour.to_html(content)
-          jot.RawBlock("<pre><code>" <> content <> "</code></pre>")
+        mork_doc.Code(lang: option.Some("gleam"), text:) -> {
+          let text = contour.to_html(text)
+          mork_doc.HtmlBlock("<pre><code>" <> text <> "</code></pre>")
         }
-        jot.Codeblock(language: option.Some("erlang"), content:, ..) -> {
-          let content = pearl.highlight_html(content)
-          jot.RawBlock("<pre><code>" <> content <> "</code></pre>")
+        mork_doc.Code(lang: option.Some("erlang"), text:) -> {
+          let text = pearl.highlight_html(text)
+          mork_doc.HtmlBlock("<pre><code>" <> text <> "</code></pre>")
         }
-        jot.Codeblock(language: option.Some("elixir"), content:, ..) -> {
-          let content = tear.highlight(content) |> tear.to_html
-          jot.RawBlock("<pre><code>" <> content <> "</code></pre>")
+        mork_doc.Code(lang: option.Some("elixir"), text:) -> {
+          let text = tear.highlight(text) |> tear.to_html
+          mork_doc.HtmlBlock("<pre><code>" <> text <> "</code></pre>")
         }
-        jot.Codeblock(language: option.Some("js"), content:, ..)
-        | jot.Codeblock(language: option.Some("javascript"), content:, ..) -> {
-          let content = just.highlight_html(content)
-          jot.RawBlock("<pre><code>" <> content <> "</code></pre>")
+        mork_doc.Code(lang: option.Some("js"), text:)
+        | mork_doc.Code(lang: option.Some("javascript"), text:) -> {
+          let text = just.highlight_html(text)
+          mork_doc.HtmlBlock("<pre><code>" <> text <> "</code></pre>")
         }
-        jot.Codeblock(language: option.Some("diff"), content:, ..) -> {
+        mork_doc.Code(lang: option.Some("diff"), text:) -> {
           let content =
-            string.split(content, "\n")
+            string.split(text, "\n")
             |> list.map(fn(line) {
               case line {
                 "+" <> _ -> "<span class=hl-addition>" <> line <> "</span>"
@@ -4787,10 +4799,13 @@ pub fn parse_djot(string: String) -> jot.Document {
               }
             })
             |> string.join("\n")
-          jot.RawBlock("<pre><code>" <> content <> "</code></pre>")
+          mork_doc.HtmlBlock("<pre><code>" <> content <> "</code></pre>")
+        }
+        mork_doc.Code(lang: option.Some("=html"), text:) -> {
+          mork_doc.HtmlBlock(text)
         }
         _ -> container
       }
     })
-  jot.Document(..document, content:)
+  mork_doc.Document(..document, blocks:)
 }

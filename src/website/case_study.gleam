@@ -3,7 +3,7 @@ import gleam/io
 import gleam/result
 import gleam/string
 import gleam/time/calendar
-import jot
+import mork
 import snag
 import website/fs
 
@@ -86,6 +86,6 @@ fn read(
 }
 
 fn djot_to_html(string: String) -> String {
-  jot.parse(string)
-  |> jot.document_to_html
+  mork.parse(string)
+  |> mork.document_to_html
 }

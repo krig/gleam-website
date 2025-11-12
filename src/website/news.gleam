@@ -5,7 +5,7 @@ import gleam/option
 import gleam/result
 import gleam/string
 import gleam/time/calendar
-import jot
+import mork
 import lustre/attribute.{class} as attr
 import lustre/element
 import lustre/element/html
@@ -436,7 +436,7 @@ fn read(
 
 fn djot_to_html(string: String) -> String {
   page.parse_djot(string)
-  |> jot.document_to_html
+  |> mork.document_to_html
 }
 
 pub fn page(post: NewsPost, ctx: site.Context) -> fs.File {
