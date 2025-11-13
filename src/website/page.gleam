@@ -55,8 +55,6 @@ pub type ContentLink {
 }
 
 pub fn table_of_contents_from_djot(document: mork_doc.Document) -> List(ContentLink) {
-  // mork doesn't add ids to headings (for commonmark compatibility)
-  // so this is a bit cumbersome
   document.blocks |> list.fold(from: [], over: _, with: fn(accum, block) {
     case block {
       mork_doc.Heading(level: 2, id:, inlines: [mork_doc.Text(text)], ..) -> {
